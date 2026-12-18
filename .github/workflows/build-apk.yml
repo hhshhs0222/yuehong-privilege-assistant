@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -17,12 +17,16 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Install latest cmdline-tools
+        uses: android-actions/setup-android@v3
+
       - name: Android SDK components
         run: |
-          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SM" --licenses > /dev/null 2>&1 || true
-          "$SM" "platform-tools" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.22.1"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.22.1" \
+            || { echo "=== available candidates:"; sdkmanager --list | grep -E "platforms;android-3|build-tools;36|ndk;29" | head -20; exit 1; }
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/ndk" 2>/dev/null
 
       - name: Rust toolchain
         run: |
